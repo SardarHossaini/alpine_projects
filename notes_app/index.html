@@ -10,5 +10,125 @@
       defer
     ></script>
   </head>
-  <body></body>
+  <body
+    class="min-h-screen flex flex-col items-center justify-center p-6"
+    x-data="{
+      newNote: '',
+      notes: [],
+      searchTerm: '',
+
+      loadNotes() {
+        const saved = localStorage.getItem('notes');
+        this.notes = saved ? JSON.parse(saved) : [];
+      },
+
+      get filteredNotes() {
+        if (!this.searchTerm.trim()) return this.notes;
+        return this.notes.filter((n) =>
+          n.text.toLowerCase().includes(this.searchTerm.toLowerCase())
+        );
+      },
+
+      saveNotes() {
+        localStorage.setItem('notes', JSON.stringify(this.notes));
+      },
+
+      addNote() {
+        if (!this.newNote.trim()) return;
+        this.notes.push({
+          id: Date.now(),
+          text: this.newNote.trim(),
+          editing: false,
+        });
+        this.newNote = '';
+        this.saveNotes();
+      },
+
+      deleteNote(index) {
+        this.notes.splice(index, 1);
+        this.saveNotes();
+      },
+
+      toggleEdit(index) {
+        const note = this.notes[index];
+        if (note.editing) {
+          note.editing = false;
+          this.saveNotes();
+        } else {
+          note.editing = true;
+        }
+      },
+    }"
+    x-init="loadNotes"
+  >
+    <div class="w-full max-w-2xl bg-white rounded shadow p-6">
+      <div class="flex justify-between">
+        <h1 class="text-2xl font-bold mb-4">🗒️ Notes App with Search</h1>
+        <div class="mb-4">
+          <input
+            type="text"
+            x-model="searchTerm"
+            placeholder="Search notes..."
+            class="w-md border rounded px-3 py-2 focus:outline-none"
+          />
+          <span x-text="searchTerm"></span>
+        </div>
+      </div>
+
+      <!-- Add Note -->
+      <div class="flex mb-4">
+        <input
+          type="text"
+          x-model="newNote"
+          placeholder="Write a note..."
+          class="flex-grow border rounded px-3 py-2 mr-2 focus:outline-none"
+        />
+        <button
+          @click="addNote"
+          class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+        >
+          Add
+        </button>
+      </div>
+
+      <!-- Notes List -->
+      <template x-for="(note, index) in filteredNotes" :key="note.id">
+        <div class="border rounded p-3 mb-3 flex justify-between items-center">
+          <!-- If in edit mode -->
+          <template x-if="note.editing">
+            <input
+              type="text"
+              x-model="note.text"
+              class="flex-grow border px-2 py-1 mr-2 rounded"
+            />
+          </template>
+
+          <!-- If not editing -->
+          <template x-if="!note.editing">
+            <span class="flex-grow" x-text="note.text"></span>
+          </template>
+
+          <div class="flex space-x-2">
+            <button
+              @click="toggleEdit(index)"
+              class="text-sm text-yellow-600 hover:underline"
+              x-text="note.editing ? 'Save' : 'Edit'"
+            ></button>
+            <button
+              @click="deleteNote(index)"
+              class="text-sm text-red-600 hover:underline"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <!-- Empty message -->
+      <div x-show="notes.length === 0" class="text-gray-500 text-center mt-4">
+        No notes yet.
+      </div>
+    </div>
+    <a href="test.html" class="mt-4">note app without local storage</a>
+  </body>
 </html>
